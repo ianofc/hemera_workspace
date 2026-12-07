@@ -119,3 +119,53 @@ Este plano corrige os erros estruturais e violações às *Hard Constraints* no 
 - **O que fazer:**
   - Testar emissão/verificação de JWT, registro, login e **bloqueio de vazamento entre turmas e escolas** no backend + health check da PentaIA FastAPI.
   - Testar renderização e isolamento por turma no componente `MuralTurma` via Vitest, além de `npm run build` e Auditoria Heimdall com 0 violações.
+
+
+---
+
+# Fase 7 — Núcleo Escolar Básico do Cortex Legado (CRUD Turmas/Alunos, Frequência, Diário, Horários e Média Ponderada)
+
+> Mapeado diretamente do código real de `C:\Users\Ian Santos\Desktop\VSCODE\cortex` (`forms_legacy.py`, `grade_service.py`) e `Hemera_OS/backend/core/views/`.
+
+## 6. Tarefas Atômicas da Fase 7
+
+### Tarefa 11: CRUD Real de Turmas e Alunos + Matrícula (Cortex `TurmaForm` / `AlunoForm`)
+- **Alvo:** `Hemera_OS/server/src/lib/db.ts`, `Hemera_OS/server/src/routes/academic.ts`, `Hemera_OS/server/supabase/001_hemera_schema_rls.sql`
+- **O que fazer:**
+  - Adicionar endpoints `POST/PATCH/DELETE /api/turmas` e `GET/POST/PATCH/DELETE /api/alunos` isolados por `school_tenant_id`, suportando matrícula, transferência de turma e importação em lote (CSV/JSON).
+  - Atualizar schema SQLite e `001_hemera_schema_rls.sql` com tabela `alunos` e RLS.
+- **Restrições aplicadas:** Isolamento Zero-Trust por `school_tenant_id` / apenas professor/admin gerenciam turmas e matrículas.
+
+### Tarefa 12: Chamada Diária / Frequência (`PresencaForm`) e Alerta de Faltas (< 75%)
+- **Alvo:** `Hemera_OS/server/src/lib/db.ts`, `Hemera_OS/server/src/routes/academic.ts`, `Hemera_OS/frontend/src/components/ChamadaTurma.tsx`
+- **O que fazer:**
+  - Criar tabela `frequencias` (`school_tenant_id`, `turma_id`, `aluno_id`, `disciplina`, `data`, `presente`, `justificativa`) e endpoints `GET/POST /api/frequencias` com cálculo automático de taxa de frequência por aluno.
+  - Criar componente `ChamadaTurma.tsx` (Aurora Glass Light Mode) para o professor marcar presença em 1 clique por data/turma e exibir alerta automático quando o aluno ficar abaixo de 75%.
+- **Restrições aplicadas:** Tema Claro Aurora Glass / zero `dark:*` / testes automatizados.
+
+### Tarefa 13: Diário de Classe & Planos de Aula (`DiarioForm`, `PlanoDeAulaForm`)
+- **Alvo:** `Hemera_OS/server/src/lib/db.ts`, `Hemera_OS/server/src/routes/academic.ts`, `Hemera_OS/frontend/src/components/DiarioClasse.tsx`
+- **O que fazer:**
+  - Criar tabelas/endpoints `GET/POST /api/diario` e `GET/POST /api/planos-aula` integrados ao gerador `/api/ai/lesson-plan` da PentaIA.
+  - Criar `DiarioClasse.tsx` em Aurora Glass integrado ao `ProfessorDashboard.tsx`.
+- **Restrições aplicadas:** Tema Claro Aurora Glass / sem placeholders / isolamento por turma.
+
+### Tarefa 14: Atividades com Peso + Média Ponderada Real (`grade_service.py`) + Boletim por Bimestre
+- **Alvo:** `Hemera_OS/server/src/lib/grades.ts`, `Hemera_OS/server/src/routes/academic.ts`, `Hemera_OS/frontend/src/components/BoletimCompleto.tsx`
+- **O que fazer:**
+  - Portar a lógica de `calcular_media_ponderada` do Cortex legado para `src/lib/grades.ts` (suportando pesos por avaliação e divisão por 1º/2º/3º/4º bimestre).
+  - Expor `GET /api/boletim` consolidando média ponderada + % de frequência + situação (`Aprovado`, `Recuperação`, `Reprovado por Falta`) e exibir no `AlunoDashboard` e `ProfessorDashboard`.
+- **Restrições aplicadas:** Validação unitária em Vitest / compatível com exportação CSV e PDF.
+
+### Tarefa 15: Grade Horária Real (`salvar_horario` / `grade_horaria`) substituindo `gradeMock`
+- **Alvo:** `Hemera_OS/server/src/routes/academic.ts`, `Hemera_OS/frontend/src/pages/ProfessorDashboard.tsx`, `Hemera_OS/frontend/src/pages/AlunoDashboard.tsx`
+- **O que fazer:**
+  - Criar `GET/PUT /api/horarios` persistido por `school_tenant_id` e `turma_id` (dia da semana, horário início/fim, disciplina, professor).
+  - Conectar a grade de `ProfessorDashboard.tsx` (removendo dependência exclusiva de `gradeMock`) e exibir a grade da turma no `AlunoDashboard.tsx`.
+- **Restrições aplicadas:** Preservar layout existente / fallback offline seguro.
+
+### Tarefa 16: Carteirinha Estudantil Digital (QR Code) + Materiais da Turma (`MaterialForm`)
+- **Alvo:** `Hemera_OS/frontend/src/pages/Profile.tsx`, `Hemera_OS/frontend/src/components/CarteirinhaDigital.tsx`, `Hemera_OS/frontend/src/test/fase7-cortex-core.test.tsx`
+- **O que fazer:**
+  - Criar `CarteirinhaDigital.tsx` (Aurora Glass Light Mode com matrícula, escola, turma e QR Code de validação) e biblioteca de materiais da turma (`/api/materiais`).
+  - Cobrir toda a Fase 7 com testes Vitest (servidor + frontend), `vite build` e Auditoria Heimdall com 0 violações.

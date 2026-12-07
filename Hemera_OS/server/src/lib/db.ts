@@ -59,7 +59,75 @@ export interface NotaRecord {
   disciplina: string;
   atividade: string;
   valor: number;
+  peso: number;
+  bimestre: number;
   feedback: string;
+  criado_em: string;
+}
+
+export interface AlunoRecord {
+  id: string;
+  school_tenant_id: string;
+  turma_id: string;
+  nome: string;
+  email: string;
+  matricula: string;
+  criado_em: string;
+}
+
+export interface FrequenciaRecord {
+  id: string;
+  school_tenant_id: string;
+  turma_id: string;
+  aluno_email: string;
+  disciplina: string;
+  data: string;
+  presente: boolean;
+  justificativa: string;
+}
+
+export interface DiarioRecord {
+  id: string;
+  school_tenant_id: string;
+  turma_id: string;
+  disciplina: string;
+  data: string;
+  conteudo: string;
+  observacoes: string;
+  autor_nome: string;
+  criado_em: string;
+}
+
+export interface PlanoAulaRecord {
+  id: string;
+  school_tenant_id: string;
+  turma_id: string;
+  disciplina: string;
+  titulo: string;
+  objetivos_bncc: string;
+  conteudo: string;
+  data: string;
+  criado_em: string;
+}
+
+export interface HorarioRecord {
+  id: string;
+  school_tenant_id: string;
+  turma_id: string;
+  dia_semana: string;
+  horario: string;
+  disciplina: string;
+  professor: string;
+}
+
+export interface MaterialRecord {
+  id: string;
+  school_tenant_id: string;
+  turma_id: string;
+  disciplina: string;
+  titulo: string;
+  url: string;
+  tipo: string;
   criado_em: string;
 }
 
@@ -152,6 +220,8 @@ export class HybridDatabase {
         disciplina TEXT NOT NULL,
         atividade TEXT NOT NULL,
         valor REAL NOT NULL,
+        peso REAL NOT NULL DEFAULT 1,
+        bimestre INTEGER NOT NULL DEFAULT 1,
         feedback TEXT NOT NULL DEFAULT '',
         criado_em TEXT NOT NULL
       );
@@ -166,7 +236,83 @@ export class HybridDatabase {
         status TEXT NOT NULL DEFAULT 'ENVIADA',
         enviado_em TEXT NOT NULL
       );
+
+      CREATE TABLE IF NOT EXISTS alunos (
+        id TEXT PRIMARY KEY,
+        school_tenant_id TEXT NOT NULL,
+        turma_id TEXT NOT NULL,
+        nome TEXT NOT NULL,
+        email TEXT NOT NULL,
+        matricula TEXT NOT NULL,
+        criado_em TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS frequencias (
+        id TEXT PRIMARY KEY,
+        school_tenant_id TEXT NOT NULL,
+        turma_id TEXT NOT NULL,
+        aluno_email TEXT NOT NULL,
+        disciplina TEXT NOT NULL,
+        data TEXT NOT NULL,
+        presente INTEGER NOT NULL DEFAULT 1,
+        justificativa TEXT NOT NULL DEFAULT ''
+      );
+
+      CREATE TABLE IF NOT EXISTS diario_classe (
+        id TEXT PRIMARY KEY,
+        school_tenant_id TEXT NOT NULL,
+        turma_id TEXT NOT NULL,
+        disciplina TEXT NOT NULL,
+        data TEXT NOT NULL,
+        conteudo TEXT NOT NULL,
+        observacoes TEXT NOT NULL DEFAULT '',
+        autor_nome TEXT NOT NULL,
+        criado_em TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS planos_aula (
+        id TEXT PRIMARY KEY,
+        school_tenant_id TEXT NOT NULL,
+        turma_id TEXT NOT NULL,
+        disciplina TEXT NOT NULL,
+        titulo TEXT NOT NULL,
+        objetivos_bncc TEXT NOT NULL DEFAULT '',
+        conteudo TEXT NOT NULL,
+        data TEXT NOT NULL,
+        criado_em TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS horarios (
+        id TEXT PRIMARY KEY,
+        school_tenant_id TEXT NOT NULL,
+        turma_id TEXT NOT NULL,
+        dia_semana TEXT NOT NULL,
+        horario TEXT NOT NULL,
+        disciplina TEXT NOT NULL,
+        professor TEXT NOT NULL
+      );
+
+      CREATE TABLE IF NOT EXISTS materiais (
+        id TEXT PRIMARY KEY,
+        school_tenant_id TEXT NOT NULL,
+        turma_id TEXT NOT NULL,
+        disciplina TEXT NOT NULL,
+        titulo TEXT NOT NULL,
+        url TEXT NOT NULL,
+        tipo TEXT NOT NULL DEFAULT 'PDF',
+        criado_em TEXT NOT NULL
+      );
     `);
+
+    // Migração segura caso o SQLite existente tenha sido criado antes da Fase 7
+    const cols = this.sqlite.prepare("PRAGMA table_info(notas)").all() as unknown as Array<{ name: string }>;
+    const colNames = new Set(cols.map((c) => c.name));
+    if (!colNames.has("peso")) {
+      this.sqlite.exec("ALTER TABLE notas ADD COLUMN peso REAL NOT NULL DEFAULT 1");
+    }
+    if (!colNames.has("bimestre")) {
+      this.sqlite.exec("ALTER TABLE notas ADD COLUMN bimestre INTEGER NOT NULL DEFAULT 1");
+    }
   }
 
   private seedDefaults(): void {
@@ -213,6 +359,27 @@ export class HybridDatabase {
       "Experimento guiado com espelhos planos e lei da reflexão.",
       1,
     );
+
+    const nowIso = new Date().toISOString();
+    const insertAluno = this.sqlite.prepare(
+      "INSERT INTO alunos (id, school_tenant_id, turma_id, nome, email, matricula, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    );
+    insertAluno.run("aluno-seed-1", DEFAULT_SCHOOL_TENANT_ID, "turma-9a", "Lucas Ferreira", "aluno@hemera.os", "2026-9A-001", nowIso);
+    insertAluno.run("aluno-seed-2", DEFAULT_SCHOOL_TENANT_ID, "turma-9a", "Ana Beatriz Lima", "ana.lima@hemera.os", "2026-9A-002", nowIso);
+    insertAluno.run("aluno-seed-3", DEFAULT_SCHOOL_TENANT_ID, "turma-8b", "Pedro Henrique Silva", "pedro.silva@hemera.os", "2026-8B-001", nowIso);
+
+    const insertHorario = this.sqlite.prepare(
+      "INSERT INTO horarios (id, school_tenant_id, turma_id, dia_semana, horario, disciplina, professor) VALUES (?, ?, ?, ?, ?, ?, ?)",
+    );
+    insertHorario.run("hor-1", DEFAULT_SCHOOL_TENANT_ID, "turma-9a", "Segunda", "07:30", "Matemática", "Prof. Ian Santos");
+    insertHorario.run("hor-2", DEFAULT_SCHOOL_TENANT_ID, "turma-9a", "Terça", "08:20", "Física", "Prof. Ian Santos");
+    insertHorario.run("hor-3", DEFAULT_SCHOOL_TENANT_ID, "turma-9a", "Quarta", "09:10", "História", "Profa. Marina");
+    insertHorario.run("hor-4", DEFAULT_SCHOOL_TENANT_ID, "turma-8b", "Quarta", "07:30", "Física Experimental", "Prof. Ian Santos");
+
+    const insertMat = this.sqlite.prepare(
+      "INSERT INTO materiais (id, school_tenant_id, turma_id, disciplina, titulo, url, tipo, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    );
+    insertMat.run("mat-1", DEFAULT_SCHOOL_TENANT_ID, "turma-9a", "Matemática", "Apostila BNCC — Funções Quadráticas", "https://hemera.os/docs/funcoes-quadraticas.pdf", "PDF", nowIso);
   }
 
   public ping(): boolean {
@@ -429,11 +596,21 @@ export class HybridDatabase {
       .all(schoolTenantId, turmaId) as unknown as NotaRecord[];
   }
 
-  public async createNota(input: Omit<NotaRecord, "id" | "criado_em">): Promise<NotaRecord> {
+  public async createNota(
+    input: Omit<NotaRecord, "id" | "criado_em" | "peso" | "bimestre"> & { peso?: number; bimestre?: number },
+  ): Promise<NotaRecord> {
     const nota: NotaRecord = {
       id: crypto.randomUUID(),
       criado_em: new Date().toISOString(),
-      ...input,
+      peso: input.peso && input.peso > 0 ? Number(input.peso) : 1,
+      bimestre: input.bimestre && input.bimestre >= 1 && input.bimestre <= 4 ? Number(input.bimestre) : 1,
+      school_tenant_id: input.school_tenant_id,
+      turma_id: input.turma_id,
+      aluno_email: input.aluno_email,
+      disciplina: input.disciplina,
+      atividade: input.atividade,
+      valor: input.valor,
+      feedback: input.feedback,
     };
     if (this.supabase) {
       const { data, error } = await this.supabase
@@ -447,8 +624,8 @@ export class HybridDatabase {
     }
     this.sqlite
       .prepare(
-        `INSERT INTO notas (id, school_tenant_id, turma_id, aluno_email, disciplina, atividade, valor, feedback, criado_em)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO notas (id, school_tenant_id, turma_id, aluno_email, disciplina, atividade, valor, peso, bimestre, feedback, criado_em)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         nota.id,
@@ -458,10 +635,208 @@ export class HybridDatabase {
         nota.disciplina,
         nota.atividade,
         nota.valor,
+        nota.peso,
+        nota.bimestre,
         nota.feedback,
         nota.criado_em,
       );
     return nota;
+  }
+
+  // --- CRUD Turmas (Fase 7 Cortex) ---
+  public createTurma(input: Omit<TurmaRecord, "id"> & { id?: string }): TurmaRecord {
+    const slug =
+      input.id?.trim() ||
+      `turma-${input.nome.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "")}-${Date.now().toString().slice(-4)}`;
+    const turma: TurmaRecord = {
+      id: slug,
+      school_tenant_id: input.school_tenant_id,
+      nome: input.nome.trim(),
+      periodo: input.periodo.trim() || "Matutino",
+      ano_letivo: Number(input.ano_letivo) || 2026,
+    };
+    this.sqlite
+      .prepare("INSERT INTO turmas (id, school_tenant_id, nome, periodo, ano_letivo) VALUES (?, ?, ?, ?, ?)")
+      .run(turma.id, turma.school_tenant_id, turma.nome, turma.periodo, turma.ano_letivo);
+    return turma;
+  }
+
+  public deleteTurma(schoolTenantId: string, turmaId: string): boolean {
+    const res = this.sqlite
+      .prepare("DELETE FROM turmas WHERE school_tenant_id = ? AND id = ?")
+      .run(schoolTenantId, turmaId);
+    return Number(res.changes) > 0;
+  }
+
+  // --- CRUD Alunos / Matrícula (Fase 7 Cortex) ---
+  public listAlunos(schoolTenantId: string, turmaId?: string): AlunoRecord[] {
+    if (turmaId) {
+      return this.sqlite
+        .prepare("SELECT * FROM alunos WHERE school_tenant_id = ? AND turma_id = ? ORDER BY nome ASC")
+        .all(schoolTenantId, turmaId) as unknown as AlunoRecord[];
+    }
+    return this.sqlite
+      .prepare("SELECT * FROM alunos WHERE school_tenant_id = ? ORDER BY turma_id ASC, nome ASC")
+      .all(schoolTenantId) as unknown as AlunoRecord[];
+  }
+
+  public createAluno(input: Omit<AlunoRecord, "id" | "criado_em" | "matricula"> & { matricula?: string }): AlunoRecord {
+    const matricula =
+      input.matricula?.trim() ||
+      `2026-${input.turma_id.replace(/^turma-/i, "").toUpperCase()}-${String(Date.now()).slice(-4)}`;
+    const aluno: AlunoRecord = {
+      id: crypto.randomUUID(),
+      school_tenant_id: input.school_tenant_id,
+      turma_id: input.turma_id,
+      nome: input.nome.trim(),
+      email: input.email.trim().toLowerCase(),
+      matricula,
+      criado_em: new Date().toISOString(),
+    };
+    this.sqlite
+      .prepare("INSERT INTO alunos (id, school_tenant_id, turma_id, nome, email, matricula, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(aluno.id, aluno.school_tenant_id, aluno.turma_id, aluno.nome, aluno.email, aluno.matricula, aluno.criado_em);
+    return aluno;
+  }
+
+  public updateAlunoTurma(schoolTenantId: string, alunoId: string, novaTurmaId: string): boolean {
+    const res = this.sqlite
+      .prepare("UPDATE alunos SET turma_id = ? WHERE school_tenant_id = ? AND id = ?")
+      .run(novaTurmaId, schoolTenantId, alunoId);
+    return Number(res.changes) > 0;
+  }
+
+  public deleteAluno(schoolTenantId: string, alunoId: string): boolean {
+    const res = this.sqlite
+      .prepare("DELETE FROM alunos WHERE school_tenant_id = ? AND id = ?")
+      .run(schoolTenantId, alunoId);
+    return Number(res.changes) > 0;
+  }
+
+  // --- Frequências / Chamada Diária (Fase 7 Cortex) ---
+  public listFrequencias(schoolTenantId: string, turmaId: string, alunoEmail?: string): FrequenciaRecord[] {
+    const rows = alunoEmail
+      ? (this.sqlite
+          .prepare(
+            "SELECT * FROM frequencias WHERE school_tenant_id = ? AND turma_id = ? AND lower(aluno_email) = ? ORDER BY data DESC",
+          )
+          .all(schoolTenantId, turmaId, alunoEmail.toLowerCase()) as unknown as Array<Omit<FrequenciaRecord, "presente"> & { presente: number }>)
+      : (this.sqlite
+          .prepare("SELECT * FROM frequencias WHERE school_tenant_id = ? AND turma_id = ? ORDER BY data DESC")
+          .all(schoolTenantId, turmaId) as unknown as Array<Omit<FrequenciaRecord, "presente"> & { presente: number }>);
+    return rows.map((r) => ({ ...r, presente: Boolean(r.presente) }));
+  }
+
+  public saveFrequenciasBatch(records: Array<Omit<FrequenciaRecord, "id">>): FrequenciaRecord[] {
+    const created: FrequenciaRecord[] = [];
+    const stmt = this.sqlite.prepare(
+      "INSERT INTO frequencias (id, school_tenant_id, turma_id, aluno_email, disciplina, data, presente, justificativa) VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+    );
+    for (const rec of records) {
+      const entry: FrequenciaRecord = { id: crypto.randomUUID(), ...rec };
+      stmt.run(
+        entry.id,
+        entry.school_tenant_id,
+        entry.turma_id,
+        entry.aluno_email.toLowerCase(),
+        entry.disciplina,
+        entry.data,
+        entry.presente ? 1 : 0,
+        entry.justificativa || "",
+      );
+      created.push(entry);
+    }
+    return created;
+  }
+
+  // --- Diário de Classe & Planos de Aula (Fase 7 Cortex) ---
+  public listDiario(schoolTenantId: string, turmaId: string): DiarioRecord[] {
+    return this.sqlite
+      .prepare("SELECT * FROM diario_classe WHERE school_tenant_id = ? AND turma_id = ? ORDER BY data DESC, criado_em DESC")
+      .all(schoolTenantId, turmaId) as unknown as DiarioRecord[];
+  }
+
+  public createDiario(input: Omit<DiarioRecord, "id" | "criado_em">): DiarioRecord {
+    const entry: DiarioRecord = { id: crypto.randomUUID(), criado_em: new Date().toISOString(), ...input };
+    this.sqlite
+      .prepare(
+        "INSERT INTO diario_classe (id, school_tenant_id, turma_id, disciplina, data, conteudo, observacoes, autor_nome, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        entry.id,
+        entry.school_tenant_id,
+        entry.turma_id,
+        entry.disciplina,
+        entry.data,
+        entry.conteudo,
+        entry.observacoes,
+        entry.autor_nome,
+        entry.criado_em,
+      );
+    return entry;
+  }
+
+  public listPlanosAula(schoolTenantId: string, turmaId: string): PlanoAulaRecord[] {
+    return this.sqlite
+      .prepare("SELECT * FROM planos_aula WHERE school_tenant_id = ? AND turma_id = ? ORDER BY data DESC, criado_em DESC")
+      .all(schoolTenantId, turmaId) as unknown as PlanoAulaRecord[];
+  }
+
+  public createPlanoAula(input: Omit<PlanoAulaRecord, "id" | "criado_em">): PlanoAulaRecord {
+    const entry: PlanoAulaRecord = { id: crypto.randomUUID(), criado_em: new Date().toISOString(), ...input };
+    this.sqlite
+      .prepare(
+        "INSERT INTO planos_aula (id, school_tenant_id, turma_id, disciplina, titulo, objetivos_bncc, conteudo, data, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)",
+      )
+      .run(
+        entry.id,
+        entry.school_tenant_id,
+        entry.turma_id,
+        entry.disciplina,
+        entry.titulo,
+        entry.objetivos_bncc,
+        entry.conteudo,
+        entry.data,
+        entry.criado_em,
+      );
+    return entry;
+  }
+
+  // --- Grade Horária & Materiais (Fase 7 Cortex) ---
+  public listHorarios(schoolTenantId: string, turmaId?: string): HorarioRecord[] {
+    if (turmaId) {
+      return this.sqlite
+        .prepare("SELECT * FROM horarios WHERE school_tenant_id = ? AND turma_id = ? ORDER BY horario ASC")
+        .all(schoolTenantId, turmaId) as unknown as HorarioRecord[];
+    }
+    return this.sqlite
+      .prepare("SELECT * FROM horarios WHERE school_tenant_id = ? ORDER BY horario ASC")
+      .all(schoolTenantId) as unknown as HorarioRecord[];
+  }
+
+  public upsertHorario(input: Omit<HorarioRecord, "id">): HorarioRecord {
+    this.sqlite
+      .prepare("DELETE FROM horarios WHERE school_tenant_id = ? AND turma_id = ? AND dia_semana = ? AND horario = ?")
+      .run(input.school_tenant_id, input.turma_id, input.dia_semana, input.horario);
+    const entry: HorarioRecord = { id: crypto.randomUUID(), ...input };
+    this.sqlite
+      .prepare("INSERT INTO horarios (id, school_tenant_id, turma_id, dia_semana, horario, disciplina, professor) VALUES (?, ?, ?, ?, ?, ?, ?)")
+      .run(entry.id, entry.school_tenant_id, entry.turma_id, entry.dia_semana, entry.horario, entry.disciplina, entry.professor);
+    return entry;
+  }
+
+  public listMateriais(schoolTenantId: string, turmaId: string): MaterialRecord[] {
+    return this.sqlite
+      .prepare("SELECT * FROM materiais WHERE school_tenant_id = ? AND turma_id = ? ORDER BY criado_em DESC")
+      .all(schoolTenantId, turmaId) as unknown as MaterialRecord[];
+  }
+
+  public createMaterial(input: Omit<MaterialRecord, "id" | "criado_em">): MaterialRecord {
+    const entry: MaterialRecord = { id: crypto.randomUUID(), criado_em: new Date().toISOString(), ...input };
+    this.sqlite
+      .prepare("INSERT INTO materiais (id, school_tenant_id, turma_id, disciplina, titulo, url, tipo, criado_em) VALUES (?, ?, ?, ?, ?, ?, ?, ?)")
+      .run(entry.id, entry.school_tenant_id, entry.turma_id, entry.disciplina, entry.titulo, entry.url, entry.tipo, entry.criado_em);
+    return entry;
   }
 
   // --- Entregas de Exercícios (SalaDeAula) ---

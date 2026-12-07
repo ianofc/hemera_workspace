@@ -690,3 +690,425 @@ export const pentaiaService = {
     return response.data;
   },
 };
+
+
+// ============================================================================
+// Fase 7 — Cliente do Núcleo Escolar Básico do Cortex Legado
+// ============================================================================
+
+export interface AlunoItem {
+  id: string;
+  turma_id: string;
+  nome: string;
+  email: string;
+  matricula: string;
+}
+
+export interface FrequenciaResumoItem {
+  aluno_email: string;
+  total_aulas: number;
+  presencas: number;
+  faltas: number;
+  taxa_frequencia: number;
+  alerta_evasao: boolean;
+}
+
+export interface DiarioItem {
+  id: string;
+  turma_id: string;
+  disciplina: string;
+  data: string;
+  conteudo: string;
+  observacoes: string;
+  autor_nome: string;
+}
+
+export interface PlanoAulaItem {
+  id: string;
+  turma_id: string;
+  disciplina: string;
+  titulo: string;
+  objetivos_bncc: string;
+  conteudo: string;
+  data: string;
+}
+
+export interface HorarioItem {
+  id: string;
+  turma_id: string;
+  dia_semana: string;
+  horario: string;
+  disciplina: string;
+  professor: string;
+}
+
+export interface BoletimDisciplinaItem {
+  disciplina: string;
+  bimestres: Record<number, number | null>;
+  media_ponderada: number;
+  taxa_frequencia: number;
+  situacao: 'Aprovado' | 'Recuperação' | 'Reprovado por Falta';
+  avaliacoes: number;
+}
+
+export interface BoletimConsolidado {
+  turma_id: string;
+  aluno_email: string;
+  media_geral_ponderada: number;
+  taxa_frequencia_geral: number;
+  situacao_geral: 'Aprovado' | 'Recuperação' | 'Reprovado por Falta';
+  disciplinas: BoletimDisciplinaItem[];
+}
+
+export interface MaterialItem {
+  id: string;
+  turma_id: string;
+  disciplina: string;
+  titulo: string;
+  url: string;
+  tipo: string;
+}
+
+const DEFAULT_OFFLINE_ALUNOS: AlunoItem[] = [
+  { id: 'aluno-1', turma_id: 'turma-9a', nome: 'Lucas Ferreira', email: 'aluno@hemera.os', matricula: '2026-9A-001' },
+  { id: 'aluno-2', turma_id: 'turma-9a', nome: 'Ana Beatriz Lima', email: 'ana.lima@hemera.os', matricula: '2026-9A-002' },
+  { id: 'aluno-3', turma_id: 'turma-8b', nome: 'Pedro Henrique Silva', email: 'pedro.silva@hemera.os', matricula: '2026-8B-001' },
+];
+
+const DEFAULT_OFFLINE_HORARIOS: HorarioItem[] = [
+  { id: 'h1', turma_id: 'turma-9a', dia_semana: 'Segunda', horario: '07:30', disciplina: 'Matemática', professor: 'Prof. Ian Santos' },
+  { id: 'h2', turma_id: 'turma-9a', dia_semana: 'Terça', horario: '08:20', disciplina: 'Física', professor: 'Prof. Ian Santos' },
+  { id: 'h3', turma_id: 'turma-9a', dia_semana: 'Quarta', horario: '09:10', disciplina: 'História', professor: 'Profa. Marina' },
+];
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    const raw = localStorage.getItem(key);
+    return raw ? (JSON.parse(raw) as T) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export const cortexService = {
+  createTurma: async (
+    payload: { nome: string; periodo: string; ano_letivo?: number },
+    token?: string | null,
+  ): Promise<TurmaItem> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.post(`${API_URL}/api/turmas`, payload, {
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data.turma;
+      }
+    } catch {
+      // Fallback local
+    }
+    const created: TurmaItem = {
+      id: `turma-${Date.now().toString().slice(-4)}`,
+      nome: payload.nome,
+      periodo: payload.periodo,
+      ano_letivo: payload.ano_letivo || 2026,
+    };
+    const cur = readJson<TurmaItem[]>('@Hemera:turmas', FALLBACK_TURMAS);
+    localStorage.setItem('@Hemera:turmas', JSON.stringify([...cur, created]));
+    return created;
+  },
+
+  listAlunos: async (turmaId?: string, token?: string | null): Promise<AlunoItem[]> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.get(`${API_URL}/api/alunos`, {
+          params: turmaId ? { turma_id: turmaId } : undefined,
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data.alunos;
+      }
+    } catch {
+      // Fallback local
+    }
+    const all = readJson<AlunoItem[]>('@Hemera:alunos', DEFAULT_OFFLINE_ALUNOS);
+    return turmaId ? all.filter((a) => a.turma_id === turmaId) : all;
+  },
+
+  createAluno: async (
+    payload: { turma_id: string; nome: string; email: string; matricula?: string },
+    token?: string | null,
+  ): Promise<AlunoItem> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.post(`${API_URL}/api/alunos`, payload, {
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data.aluno;
+      }
+    } catch {
+      // Fallback local
+    }
+    const created: AlunoItem = {
+      id: `aluno-${Date.now()}`,
+      turma_id: payload.turma_id,
+      nome: payload.nome,
+      email: payload.email,
+      matricula: payload.matricula || `2026-${Date.now().toString().slice(-4)}`,
+    };
+    const all = readJson<AlunoItem[]>('@Hemera:alunos', DEFAULT_OFFLINE_ALUNOS);
+    localStorage.setItem('@Hemera:alunos', JSON.stringify([...all, created]));
+    return created;
+  },
+
+  listFrequencias: async (
+    turmaId: string,
+    token?: string | null,
+  ): Promise<{ resumo: FrequenciaResumoItem[] }> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.get(`${API_URL}/api/frequencias`, {
+          params: { turma_id: turmaId },
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data;
+      }
+    } catch {
+      // Fallback local
+    }
+    const saved = readJson<Array<{ aluno_email: string; presente: boolean }>>(`@Hemera:freq:${turmaId}`, []);
+    const byAluno = new Map<string, { total: number; pres: number }>();
+    for (const r of saved) {
+      const cur = byAluno.get(r.aluno_email) || { total: 0, pres: 0 };
+      cur.total += 1;
+      if (r.presente) cur.pres += 1;
+      byAluno.set(r.aluno_email, cur);
+    }
+    return {
+      resumo: Array.from(byAluno.entries()).map(([aluno_email, st]) => {
+        const taxa = st.total > 0 ? Math.round((st.pres / st.total) * 1000) / 10 : 100;
+        return {
+          aluno_email,
+          total_aulas: st.total,
+          presencas: st.pres,
+          faltas: st.total - st.pres,
+          taxa_frequencia: taxa,
+          alerta_evasao: taxa < 75,
+        };
+      }),
+    };
+  },
+
+  saveChamada: async (
+    payload: {
+      turma_id: string;
+      disciplina: string;
+      data: string;
+      registros: Array<{ aluno_email: string; presente: boolean; justificativa?: string }>;
+    },
+    token?: string | null,
+  ) => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.post(`${API_URL}/api/frequencias`, payload, {
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data;
+      }
+    } catch {
+      // Fallback local
+    }
+    const key = `@Hemera:freq:${payload.turma_id}`;
+    const existing = readJson<Array<{ aluno_email: string; presente: boolean }>>(key, []);
+    localStorage.setItem(key, JSON.stringify([...existing, ...payload.registros]));
+    return { salvos: payload.registros.length };
+  },
+
+  listDiario: async (turmaId: string, token?: string | null): Promise<DiarioItem[]> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.get(`${API_URL}/api/diario`, {
+          params: { turma_id: turmaId },
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data.registros;
+      }
+    } catch {
+      // Fallback local
+    }
+    return readJson<DiarioItem[]>(`@Hemera:diario:${turmaId}`, []);
+  },
+
+  createDiario: async (
+    payload: { turma_id: string; disciplina: string; data: string; conteudo: string; observacoes?: string },
+    token?: string | null,
+  ): Promise<DiarioItem> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.post(`${API_URL}/api/diario`, payload, {
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data.registro;
+      }
+    } catch {
+      // Fallback local
+    }
+    const created: DiarioItem = {
+      id: `diario-${Date.now()}`,
+      autor_nome: 'Professor Hemera',
+      observacoes: payload.observacoes || '',
+      ...payload,
+    };
+    const key = `@Hemera:diario:${payload.turma_id}`;
+    localStorage.setItem(key, JSON.stringify([created, ...readJson<DiarioItem[]>(key, [])]));
+    return created;
+  },
+
+  listPlanos: async (turmaId: string, token?: string | null): Promise<PlanoAulaItem[]> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.get(`${API_URL}/api/planos-aula`, {
+          params: { turma_id: turmaId },
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data.planos;
+      }
+    } catch {
+      // Fallback local
+    }
+    return readJson<PlanoAulaItem[]>(`@Hemera:planos:${turmaId}`, []);
+  },
+
+  createPlano: async (
+    payload: Omit<PlanoAulaItem, 'id'>,
+    token?: string | null,
+  ): Promise<PlanoAulaItem> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.post(`${API_URL}/api/planos-aula`, payload, {
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data.plano;
+      }
+    } catch {
+      // Fallback local
+    }
+    const created: PlanoAulaItem = { id: `plano-${Date.now()}`, ...payload };
+    const key = `@Hemera:planos:${payload.turma_id}`;
+    localStorage.setItem(key, JSON.stringify([created, ...readJson<PlanoAulaItem[]>(key, [])]));
+    return created;
+  },
+
+  listHorarios: async (turmaId?: string, token?: string | null): Promise<HorarioItem[]> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.get(`${API_URL}/api/horarios`, {
+          params: turmaId ? { turma_id: turmaId } : undefined,
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data.horarios;
+      }
+    } catch {
+      // Fallback local
+    }
+    const all = readJson<HorarioItem[]>('@Hemera:horarios', DEFAULT_OFFLINE_HORARIOS);
+    return turmaId ? all.filter((h) => h.turma_id === turmaId) : all;
+  },
+
+  upsertHorario: async (payload: Omit<HorarioItem, 'id'>, token?: string | null): Promise<HorarioItem> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.put(`${API_URL}/api/horarios`, payload, {
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data.horario;
+      }
+    } catch {
+      // Fallback local
+    }
+    const created: HorarioItem = { id: `hor-${Date.now()}`, ...payload };
+    const all = readJson<HorarioItem[]>('@Hemera:horarios', DEFAULT_OFFLINE_HORARIOS).filter(
+      (h) => !(h.turma_id === payload.turma_id && h.dia_semana === payload.dia_semana && h.horario === payload.horario),
+    );
+    localStorage.setItem('@Hemera:horarios', JSON.stringify([...all, created]));
+    return created;
+  },
+
+  getBoletim: async (turmaId: string, token?: string | null, tenantId = DEFAULT_SCHOOL_TENANT_ID): Promise<BoletimConsolidado> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.get(`${API_URL}/api/boletim`, {
+          params: { turma_id: turmaId },
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data;
+      }
+    } catch {
+      // Fallback local calculando média ponderada
+    }
+    const notas = await academicService.listNotas(turmaId, token, tenantId);
+    const byDisc = new Map<string, NotaItem[]>();
+    for (const n of notas) {
+      const l = byDisc.get(n.disciplina) || [];
+      l.push(n);
+      byDisc.set(n.disciplina, l);
+    }
+    const disciplinas: BoletimDisciplinaItem[] = Array.from(byDisc.entries()).map(([disciplina, list]) => {
+      const avg = Math.round((list.reduce((a, b) => a + Number(b.valor), 0) / list.length) * 100) / 100;
+      return {
+        disciplina,
+        bimestres: { 1: avg, 2: null, 3: null, 4: null },
+        media_ponderada: avg,
+        taxa_frequencia: 100,
+        situacao: avg >= 6 ? 'Aprovado' : 'Recuperação',
+        avaliacoes: list.length,
+      };
+    });
+    const mediaGeral =
+      notas.length > 0
+        ? Math.round((notas.reduce((a, b) => a + Number(b.valor), 0) / notas.length) * 100) / 100
+        : 0;
+    return {
+      turma_id: turmaId,
+      aluno_email: 'aluno@hemera.os',
+      media_geral_ponderada: mediaGeral,
+      taxa_frequencia_geral: 100,
+      situacao_geral: mediaGeral >= 6 ? 'Aprovado' : 'Recuperação',
+      disciplinas,
+    };
+  },
+
+  listMateriais: async (turmaId: string, token?: string | null): Promise<MaterialItem[]> => {
+    try {
+      if (token && !token.startsWith('hemera-offline')) {
+        const resp = await axios.get(`${API_URL}/api/materiais`, {
+          params: { turma_id: turmaId },
+          headers: authHeaders(token),
+          timeout: 3000,
+        });
+        return resp.data.materiais;
+      }
+    } catch {
+      // Fallback local
+    }
+    return [
+      {
+        id: 'mat-1',
+        turma_id: turmaId,
+        disciplina: 'Matemática',
+        titulo: 'Apostila BNCC — Funções Quadráticas',
+        url: 'https://hemera.os/docs/funcoes-quadraticas.pdf',
+        tipo: 'PDF',
+      },
+    ];
+  },
+};

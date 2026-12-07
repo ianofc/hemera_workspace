@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { AppLayout } from "../components/layout/AppLayout"; // Caminho relativo para não quebrar o Vite
 import { MuralTurma } from "@/components/MuralTurma";
 import { PentaIaStudio } from "@/components/PentaIaStudio";
+import { CortexGestaoPanel } from "@/components/CortexGestaoPanel";
 import { Layers, Users, Clock, Plus, Brain, Zap, Printer, MonitorUp, Lightbulb, ArrowRight, BarChart3, CalendarCheck, CheckCircle2, UserCheck, CalendarDays } from "lucide-react"; // Importação dos ícones reais da nossa obra
 
 const diasSemana = ["Segunda", "Terça", "Quarta", "Quinta", "Sexta"];
@@ -215,6 +216,9 @@ const ProfessorDashboard = () => {
             </div>
           </div>
         </div>
+
+        {/* Núcleo Escolar Cortex (Turmas, Alunos, Chamada, Diário, Planos e Grade Horária Real) */}
+        <CortexGestaoPanel />
 
         {/* Estúdio Interativo PentaIA / ZIOS (Gerador BNCC + Notas + Copiloto) */}
         <PentaIaStudio />

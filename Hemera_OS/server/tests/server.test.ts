@@ -303,4 +303,105 @@ describe("Hemera OS Unified Node/TS Server (Core + PentaIA)", () => {
       .set("Authorization", `Bearer ${alunoToken}`);
     expect(csvCrossTurma.status).toBe(403);
   });
+
+  it("executes full Phase 7 Cortex core: Turmas/Alunos CRUD, Chamada <75% alert, Diario, Horarios, and Weighted Boletim", async () => {
+    const school = crypto.randomUUID();
+    const profReg = await request(bundle.app)
+      .post("/api/auth/register")
+      .send({
+        name: "Prof. Cortex",
+        email: "profcortex@hemera.os",
+        password: "Password123!",
+        role: "professor",
+        school_tenant_id: school,
+      });
+    const profToken = profReg.body.token as string;
+
+    // 1. Criar Turma + Matricular Aluno
+    const tResp = await request(bundle.app)
+      .post("/api/turmas")
+      .set("Authorization", `Bearer ${profToken}`)
+      .send({ id: "turma-3a", nome: "3º Ano A Integral", periodo: "Integral", ano_letivo: 2026 });
+    expect(tResp.status).toBe(201);
+
+    const aResp = await request(bundle.app)
+      .post("/api/alunos")
+      .set("Authorization", `Bearer ${profToken}`)
+      .send({ turma_id: "turma-3a", nome: "Maria Clara", email: "maria@hemera.os" });
+    expect(aResp.status).toBe(201);
+
+    // 2. Lançar notas com pesos diferentes (8.0 peso 2 + 5.0 peso 1 -> média ponderada = 7.0)
+    await request(bundle.app)
+      .post("/api/notas")
+      .set("Authorization", `Bearer ${profToken}`)
+      .send({
+        turma_id: "turma-3a",
+        aluno_email: "maria@hemera.os",
+        disciplina: "Matemática",
+        atividade: "Prova",
+        valor: 8.0,
+        peso: 2,
+        bimestre: 1,
+      });
+    await request(bundle.app)
+      .post("/api/notas")
+      .set("Authorization", `Bearer ${profToken}`)
+      .send({
+        turma_id: "turma-3a",
+        aluno_email: "maria@hemera.os",
+        disciplina: "Matemática",
+        atividade: "Trabalho",
+        valor: 5.0,
+        peso: 1,
+        bimestre: 1,
+      });
+
+    // 3. Lançar 4 chamadas (2 presenças, 2 faltas -> 50% < 75% -> alerta_evasao + Reprovado por Falta)
+    for (const [data, presente] of [
+      ["2026-12-01", true],
+      ["2026-12-02", true],
+      ["2026-12-03", false],
+      ["2026-12-04", false],
+    ] as const) {
+      const fResp = await request(bundle.app)
+        .post("/api/frequencias")
+        .set("Authorization", `Bearer ${profToken}`)
+        .send({
+          turma_id: "turma-3a",
+          disciplina: "Matemática",
+          data,
+          registros: [{ aluno_email: "maria@hemera.os", presente }],
+        });
+      expect(fResp.status).toBe(201);
+    }
+
+    const freqGet = await request(bundle.app)
+      .get("/api/frequencias?turma_id=turma-3a")
+      .set("Authorization", `Bearer ${profToken}`);
+    expect(freqGet.status).toBe(200);
+    expect(freqGet.body.resumo[0].taxa_frequencia).toBe(50);
+    expect(freqGet.body.resumo[0].alerta_evasao).toBe(true);
+
+    // 4. Boletim consolidado com média ponderada (7.0) + situação Reprovado por Falta
+    const boletim = await request(bundle.app)
+      .get("/api/boletim?turma_id=turma-3a&aluno_email=maria@hemera.os")
+      .set("Authorization", `Bearer ${profToken}`);
+    expect(boletim.status).toBe(200);
+    expect(boletim.body.media_geral_ponderada).toBe(7);
+    expect(boletim.body.disciplinas[0].situacao).toBe("Reprovado por Falta");
+
+    // 5. Diário de Classe + Plano de Aula + Grade Horária
+    const dResp = await request(bundle.app)
+      .post("/api/diario")
+      .set("Authorization", `Bearer ${profToken}`)
+      .send({ turma_id: "turma-3a", disciplina: "Matemática", data: "2026-12-07", conteudo: "Revisão ENEM" });
+    expect(dResp.status).toBe(201);
+
+    const hResp = await request(bundle.app)
+      .put("/api/horarios")
+      .set("Authorization", `Bearer ${profToken}`)
+      .send({ turma_id: "turma-3a", dia_semana: "Segunda", horario: "07:30", disciplina: "Matemática" });
+    expect(hResp.status).toBe(200);
+    expect(hResp.body.horario.disciplina).toBe("Matemática");
+  });
 });

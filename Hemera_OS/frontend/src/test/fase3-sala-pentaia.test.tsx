@@ -1,10 +1,11 @@
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 import { useEffect } from "react";
 import { AuthProvider, useAuth } from "@/hooks/useAuth";
 import SalaDeAula from "@/pages/SalaDeAula";
 import { PentaIaStudio } from "@/components/PentaIaStudio";
+import { pentaiaService } from "@/services/api";
 
 function SeededAuth({
   role,
@@ -27,6 +28,13 @@ function SeededAuth({
 describe("Fase 3 — SalaDeAula (Aulas/Notas/ZIOS) & PentaIaStudio (BNCC)", () => {
   beforeEach(() => {
     localStorage.clear();
+    vi.restoreAllMocks();
+    vi.spyOn(pentaiaService, "chat").mockResolvedValue({
+      status: "success",
+      agent_type: "aluno",
+      provider: "test-deterministic-zios",
+      reply: "Como mentor ZIOS, sugiro revisar os conceitos-chave sobre discriminante delta.",
+    });
   });
 
   it("loads aulas, displays student grades with average, and answers Mentor ZIOS in SalaDeAula", async () => {

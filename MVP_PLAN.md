@@ -169,3 +169,11 @@ Este plano corrige os erros estruturais e violações às *Hard Constraints* no 
 - **O que fazer:**
   - Criar `CarteirinhaDigital.tsx` (Aurora Glass Light Mode com matrícula, escola, turma e QR Code de validação) e biblioteca de materiais da turma (`/api/materiais`).
   - Cobrir toda a Fase 7 com testes Vitest (servidor + frontend), `vite build` e Auditoria Heimdall com 0 violações.
+
+## 7. Checklist de Validação da Fase 7 (Auditoria Heimdall + Testes)
+- [x] Tarefa 11: CRUD real de Turmas (`/api/turmas`) e Alunos/Matrícula (`/api/alunos`) + schema Supabase RLS atualizado.
+- [x] Tarefa 12: Chamada Diária (`/api/frequencias`) e alerta automático de risco de falta (`< 75%`).
+- [x] Tarefa 13: Diário de Classe (`/api/diario`) e Planos de Aula (`/api/planos-aula`) integrados ao `CortexGestaoPanel.tsx`.
+- [x] Tarefa 14: Média Ponderada real (`src/lib/grades.ts`), `peso`/`bimestre` em `/api/notas`, Boletim completo (`/api/boletim`) e `BoletimCompleto.tsx`.
+- [x] Tarefa 15: Grade Horária editável persistida (`/api/horarios`) integrada no `ProfessorDashboard.tsx`.
+- [x] Tarefa 16: Carteirinha Estudantil Digital com QR Code (`CarteirinhaDigital.tsx`) e Materiais da Turma (`/api/materiais`) integrados no `AlunoDashboard.tsx`.

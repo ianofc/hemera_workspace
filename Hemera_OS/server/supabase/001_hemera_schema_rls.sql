@@ -206,3 +206,86 @@ create policy "entregas_insert_isolation"
     school_tenant_id::text = public.hemera_claim('school_tenant_id')
     and turma_id = public.hemera_claim('turma_id')
   );
+
+
+-- ============================================================================
+-- Fase 7 — Núcleo Escolar Básico do Cortex Legado (Alunos, Frequência, Diário, Planos, Horários, Materiais)
+-- ============================================================================
+
+alter table public.notas add column if not exists peso numeric(4,2) not null default 1;
+alter table public.notas add column if not exists bimestre integer not null default 1 check (bimestre between 1 and 4);
+
+create table if not exists public.alunos (
+  id uuid primary key default gen_random_uuid(),
+  school_tenant_id uuid not null,
+  turma_id text not null,
+  nome text not null,
+  email text not null,
+  matricula text not null,
+  criado_em timestamptz not null default now()
+);
+create index if not exists idx_alunos_tenant_turma on public.alunos (school_tenant_id, turma_id);
+
+create table if not exists public.frequencias (
+  id uuid primary key default gen_random_uuid(),
+  school_tenant_id uuid not null,
+  turma_id text not null,
+  aluno_email text not null,
+  disciplina text not null default 'Geral',
+  data date not null,
+  presente boolean not null default true,
+  justificativa text not null default ''
+);
+create index if not exists idx_freq_tenant_turma on public.frequencias (school_tenant_id, turma_id, aluno_email);
+
+create table if not exists public.diario_classe (
+  id uuid primary key default gen_random_uuid(),
+  school_tenant_id uuid not null,
+  turma_id text not null,
+  disciplina text not null,
+  data date not null,
+  conteudo text not null,
+  observacoes text not null default '',
+  autor_nome text not null,
+  criado_em timestamptz not null default now()
+);
+
+create table if not exists public.planos_aula (
+  id uuid primary key default gen_random_uuid(),
+  school_tenant_id uuid not null,
+  turma_id text not null,
+  disciplina text not null,
+  titulo text not null,
+  objetivos_bncc text not null default '',
+  conteudo text not null,
+  data date not null,
+  criado_em timestamptz not null default now()
+);
+
+create table if not exists public.horarios (
+  id uuid primary key default gen_random_uuid(),
+  school_tenant_id uuid not null,
+  turma_id text not null,
+  dia_semana text not null,
+  horario text not null,
+  disciplina text not null,
+  professor text not null
+);
+
+create table if not exists public.materiais (
+  id uuid primary key default gen_random_uuid(),
+  school_tenant_id uuid not null,
+  turma_id text not null,
+  disciplina text not null,
+  titulo text not null,
+  url text not null,
+  tipo text not null default 'PDF',
+  criado_em timestamptz not null default now()
+);
+
+alter table public.alunos enable row level security;
+alter table public.frequencias enable row level security;
+alter table public.diario_classe enable row level security;
+alter table public.planos_aula enable row level security;
+alter table public.horarios enable row level security;
+alter table public.materiais enable row level security;

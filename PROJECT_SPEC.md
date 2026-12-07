@@ -72,9 +72,10 @@ O **Hemera OS** é o Sistema Operativo Educacional unificado da **IO Santos Cons
 
 ## 4. Estado Atual vs. Lacunas Detectadas
 
-### Concluído nas Fases 1 a 6 (Verificado por Heimdall + Server Vitest + Frontend Vitest + Vite Build + Smoke Test HTTP)
+### Concluído nas Fases 1 a 7 (Verificado por Heimdall + Server Vitest + Frontend Vitest + Vite Build + Smoke Test HTTP)
 - **Stack 100% Node.js / TypeScript (`Hemera_OS/server/` + `Hemera_OS/frontend/`):** servidor unificado Express + Zod + JWT HS256 + **Supabase + RLS Zero-Trust (`supabase/001_hemera_schema_rls.sql`) com fallback automático em `node:sqlite` nativo** + todas as APIs da PentaIA (`/api/ai/*`).
 - **Ciclo Pedagógico Completo (Aurora Glass Light Mode):** `AuthProvider` unificado, `MuralTurma.tsx` (isolado por turma), `SalaDeAula.tsx` (Aulas + Notas + entregas reais em `/api/entregas` + Mentor ZIOS), `ZiosInsightsBar.tsx` (trilhas TAS + observador proativo ZIOS + exportação CSV Excel-safe `/api/relatorios/boletim.csv`) e `PentaIaStudio.tsx` (Gerador BNCC + publicação na Sala de Aula + lançamento de notas + CSV).
+- **Núcleo Escolar Básico do Cortex Legado (Fase 7):** CRUD real de Turmas e Alunos/Matrícula (`/api/turmas`, `/api/alunos`), Chamada Diária / Frequência com alerta automático `< 75%` (`/api/frequencias`), Diário de Classe e Planos de Aula (`/api/diario`, `/api/planos-aula`), Média Ponderada real (`src/lib/grades.ts`, port de `grade_service.py`) + Boletim Bimestral (`/api/boletim`, `peso`/`bimestre` em `/api/notas`), Grade Horária editável (`/api/horarios`), Materiais da Turma (`/api/materiais`) e Carteirinha Estudantil Digital com QR Code (`CortexGestaoPanel.tsx`, `BoletimCompleto.tsx`, `CarteirinhaDigital.tsx`).
 - **Prontidão de Produção (Fase 6):** Middleware **Heimdall** (security headers, rate-limit em `/api/auth`, anti-CSV-injection, `/api/ready`), `Hemera_OS/frontend/Dockerfile.prod` + `nginx.conf`, `docker-compose.prod.yml` e `DEPLOY.md`.
 
 ### Próximos Passos Comerciais (Opcional)

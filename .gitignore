@@ -21,9 +21,12 @@ pip-delete-this-directory.txt
 
 # Databases and Volumes
 postgres_data/
+*.sqlite
 *.sqlite3
 db.sqlite3
 *.db
+.pytest_cache/
+.spec_backups/
 
 # Logs
 logs/

@@ -30,14 +30,14 @@ export default function Login() {
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   
-  // Usando a nossa lógica local do useAuth
-  const { user, role, login } = useAuth();
+  // Usando o AuthProvider unificado (JWT real + fallback local offline)
+  const { user, role, loginWithCredentials } = useAuth();
   const navigate = useNavigate();
 
   // Redireciona se já estiver logado
   useEffect(() => {
     if (user && role) {
-      const target = role === "admin" ? "/olimpo" : role === "professor" ? "/professor" : "/aluno";
+      const target = role === "professor" ? "/professor" : "/aluno";
       navigate(target, { replace: true });
     }
   }, [user, role, navigate]);
@@ -48,31 +48,18 @@ export default function Login() {
     setError(null);
 
     try {
-      // Pequeno delay para a animação de loading ser vista
-      await new Promise(resolve => setTimeout(resolve, 800));
+      const authenticatedUser = await loginWithCredentials(email, password);
 
-      let roleToSet: 'aluno' | 'professor' | 'admin' = 'professor';
-      if (email.toLowerCase().includes('aluno')) {
-        roleToSet = 'aluno';
-      } else if (email.toLowerCase().includes('admin') || email.toLowerCase().includes('olimpo')) {
-        roleToSet = 'admin';
-      }
-      
-      // 1. Grava no estado global do useAuth
-      await login(roleToSet); 
-
-      toast.success("Bem-vindo de volta!", { 
-        description: `Sessão iniciada como ${roleToSet.toUpperCase()}` 
+      toast.success("Bem-vindo de volta!", {
+        description: `Sessão iniciada como ${authenticatedUser.role.toUpperCase()}`,
       });
 
-      // 2. FORÇA O REDIRECIONAMENTO (O empurrão que faltava)
-      const target = roleToSet === "admin" ? "/olimpo" : roleToSet === "professor" ? "/professor" : "/aluno";
+      const target = authenticatedUser.role === "professor" ? "/professor" : "/aluno";
       navigate(target, { replace: true });
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      setError("Falha na autenticação local.");
+    } catch (err: unknown) {
+      const message = err instanceof Error ? err.message : "Falha na autenticação.";
+      setError(message);
     } finally {
-      // 3. Desliga o motor de loading sempre no final
       setIsLoading(false);
     }
   };
@@ -98,8 +85,8 @@ export default function Login() {
                {/* Fundo do App */}
                <div className="absolute inset-0 bg-gradient-to-b from-slate-50 to-white/90 z-0"></div>
 
-               {/* Notch Falso */}
-               <div className="absolute top-2 left-1/2 -translate-x-1/2 w-28 h-6 bg-slate-900 rounded-full z-30 shadow-inner"></div>
+               {/* Notch Aurora Claro */}
+               <div className="absolute top-2 left-1/2 -translate-x-1/2 w-28 h-6 bg-slate-300/90 border border-white rounded-full z-30 shadow-inner"></div>
 
                {/* Header do App */}
                <div className="relative z-10 pt-10 px-5 pb-3 flex items-center justify-between">

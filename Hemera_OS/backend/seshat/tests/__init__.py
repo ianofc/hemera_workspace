@@ -1,1 +1,0 @@
-# Seshat tests package

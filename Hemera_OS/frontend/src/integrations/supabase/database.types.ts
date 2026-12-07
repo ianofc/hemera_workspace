@@ -76,6 +76,171 @@ export type Database = {
         }
         Relationships: []
       }
+      turmas: {
+        Row: {
+          id: string
+          school_tenant_id: string
+          nome: string
+          periodo: string
+          ano_letivo: number
+          created_at: string
+        }
+        Insert: {
+          id: string
+          school_tenant_id: string
+          nome: string
+          periodo?: string
+          ano_letivo?: number
+          created_at?: string
+        }
+        Update: {
+          id?: string
+          school_tenant_id?: string
+          nome?: string
+          periodo?: string
+          ano_letivo?: number
+          created_at?: string
+        }
+        Relationships: []
+      }
+      mural_avisos: {
+        Row: {
+          id: string
+          school_tenant_id: string
+          turma_id: string
+          titulo: string
+          conteudo: string
+          autor_nome: string
+          autor_role: string
+          fixado: boolean
+          criado_em: string
+        }
+        Insert: {
+          id?: string
+          school_tenant_id: string
+          turma_id: string
+          titulo: string
+          conteudo: string
+          autor_nome: string
+          autor_role?: string
+          fixado?: boolean
+          criado_em?: string
+        }
+        Update: {
+          id?: string
+          school_tenant_id?: string
+          turma_id?: string
+          titulo?: string
+          conteudo?: string
+          autor_nome?: string
+          autor_role?: string
+          fixado?: boolean
+          criado_em?: string
+        }
+        Relationships: []
+      }
+      aulas: {
+        Row: {
+          id: string
+          school_tenant_id: string
+          turma_id: string
+          modulo: string
+          titulo: string
+          tipo: string
+          conteudo: string
+          ordem: number
+        }
+        Insert: {
+          id: string
+          school_tenant_id: string
+          turma_id: string
+          modulo: string
+          titulo: string
+          tipo: string
+          conteudo: string
+          ordem?: number
+        }
+        Update: {
+          id?: string
+          school_tenant_id?: string
+          turma_id?: string
+          modulo?: string
+          titulo?: string
+          tipo?: string
+          conteudo?: string
+          ordem?: number
+        }
+        Relationships: []
+      }
+      notas: {
+        Row: {
+          id: string
+          school_tenant_id: string
+          turma_id: string
+          aluno_email: string
+          disciplina: string
+          atividade: string
+          valor: number
+          feedback: string
+          criado_em: string
+        }
+        Insert: {
+          id?: string
+          school_tenant_id: string
+          turma_id: string
+          aluno_email: string
+          disciplina: string
+          atividade: string
+          valor: number
+          feedback?: string
+          criado_em?: string
+        }
+        Update: {
+          id?: string
+          school_tenant_id?: string
+          turma_id?: string
+          aluno_email?: string
+          disciplina?: string
+          atividade?: string
+          valor?: number
+          feedback?: string
+          criado_em?: string
+        }
+        Relationships: []
+      }
+      entregas_exercicios: {
+        Row: {
+          id: string
+          school_tenant_id: string
+          turma_id: string
+          aula_id: string
+          aluno_email: string
+          resposta: string
+          status: string
+          enviado_em: string
+        }
+        Insert: {
+          id?: string
+          school_tenant_id: string
+          turma_id: string
+          aula_id: string
+          aluno_email: string
+          resposta: string
+          status?: string
+          enviado_em?: string
+        }
+        Update: {
+          id?: string
+          school_tenant_id?: string
+          turma_id?: string
+          aula_id?: string
+          aluno_email?: string
+          resposta?: string
+          status?: string
+          enviado_em?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never

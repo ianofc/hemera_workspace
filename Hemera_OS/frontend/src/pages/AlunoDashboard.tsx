@@ -1,5 +1,7 @@
 import { Link } from "react-router-dom";
 import { AppLayout } from "@/components/layout/AppLayout";
+import { MuralTurma } from "@/components/MuralTurma";
+import { ZiosInsightsBar } from "@/components/ZiosInsightsBar";
 
 const disciplinasMock = [
   { id: 1, titulo: "Matemática Avançada", professor: "Prof. Silva", progresso: 68, imagem: "https://images.unsplash.com/photo-1635070041078-e363dbe005cb?auto=format&fit=crop&w=400&q=80" },
@@ -195,6 +197,12 @@ const AlunoDashboard = () => {
             ))}
           </div>
         </section>
+
+        {/* Painel Proativo ZIOS + Trilhas TAS + Boletim CSV */}
+        <ZiosInsightsBar />
+
+        {/* Mural de Avisos Isolado por Turma (Heimdall) */}
+        <MuralTurma mode="aluno" />
       </div>
     </AppLayout>
   );

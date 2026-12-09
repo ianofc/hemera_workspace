@@ -1,6 +1,8 @@
 # PROJECT_SPEC — Hemera OS (Ecossistema Unificado)
 
 > Contrato arquitetural gerado pelo fluxo **IRIS Scanner + Auditoria Heimdall** sobre o repositório real em `C:\Users\Ian Santos\Downloads\hemera-react\hemera_workspace-main\hemera_workspace-main`.
+>
+> **Fronteira Oficial ([ECOSYSTEM_ARCHITECTURE.md](ECOSYSTEM_ARCHITECTURE.md)):** O Hemera OS é o **produto educacional** (AVA + Gestão Escolar). A inteligência compartilhada em runtime pertence ao repositório **`MultiVerso IO/pentaia`** (consumida via `Hemera_OS/server/src/lib/pentaiaClient.ts` com fallback offline), enquanto a automação de código pertence ao **`penta-spec-cli`** e a vitrine de gestão ao **`io_hub`**.
 
 ---
 

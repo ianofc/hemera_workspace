@@ -3,6 +3,12 @@ import { Router } from "express";
 import { z } from "zod";
 import { generateGeminiText } from "../lib/gemini.js";
 import { requireAuth, type AuthenticatedRequest } from "../lib/jwt.js";
+import {
+  askPentaIaZios,
+  fetchPentaIaHeimdallCheck,
+  fetchPentaIaTasTrends,
+  getPentaIaEndpoints,
+} from "../lib/pentaiaClient.js";
 
 const chatSchema = z.object({
   message: z.string().min(1),
@@ -53,11 +59,21 @@ function isStrictBase64(value: string): boolean {
 export function createPentaIaRouter(): Router {
   const router = Router();
 
-  // --- Health Check PentaIA (ZIOS · TAS · IRIS · Mercúrio · Heimdall) ---
+  // --- Health Check PentaIA BFF Adapter (Fonte de verdade: MultiVerso IO/pentaia) ---
   const healthHandler = (_req: import("express").Request, res: import("express").Response) => {
+    const upstream = getPentaIaEndpoints();
     res.json({
       status: "active",
       system: "PentaIA Unified Node Engine",
+      adapter_mode: "bff-adapter",
+      source_of_truth: "MultiVerso IO/pentaia",
+      upstream: {
+        zios: upstream.zios,
+        tas: upstream.tas,
+        iris: upstream.iris,
+        mercurio: upstream.mercurio,
+        remote_enabled: upstream.remoteEnabled,
+      },
       modules: ["ZIOS", "TAS", "IRIS", "Mercurio", "Heimdall", "Education", "Chat", "Gorjeio"],
       gemini_configured: Boolean((process.env.GEMINI_API_KEY || "").trim()),
       security: { heimdall: "active" },
@@ -66,7 +82,7 @@ export function createPentaIaRouter(): Router {
   router.get("/api/ai/health", healthHandler);
   router.get("/api/pentaia/health", healthHandler);
 
-  // --- Universal Pedagogical Chat (ZIOS) ---
+  // --- Universal Pedagogical Chat (ZIOS via PentaIA Mesh + fallback local) ---
   const chatHandler = async (req: import("express").Request, res: import("express").Response) => {
     const parsed = chatSchema.safeParse(req.body);
     if (!parsed.success) {
@@ -76,6 +92,22 @@ export function createPentaIaRouter(): Router {
 
     const { message, role, user_name, context } = parsed.data;
     try {
+      const upstreamReply = await askPentaIaZios({
+        message,
+        userId: user_name,
+        mode: "pedagogico",
+      });
+      if (upstreamReply) {
+        res.json({
+          status: "success",
+          reply: upstreamReply.reply,
+          agent_type: role,
+          provider: upstreamReply.provider,
+          source: "pentaia-mesh",
+        });
+        return;
+      }
+
       const prompt = `Usuário: ${user_name} (papel: ${role}). Contexto: ${JSON.stringify(context)}.\nMensagem: ${message}`;
       const result = await generateGeminiText(
         prompt,
@@ -90,6 +122,7 @@ export function createPentaIaRouter(): Router {
         reply,
         agent_type: role,
         provider: result.provider,
+        source: "hemera-local-fallback",
       });
     } catch (err: unknown) {
       res.status(502).json({
@@ -240,9 +273,18 @@ export function createPentaIaRouter(): Router {
   router.post("/api/ai/proactive/analyze-performance", perfHandler);
   router.post("/proactive/analyze-performance", perfHandler);
 
-  // --- TAS Study Trail Recommendations ---
-  router.get("/api/ai/tas/recommend", requireAuth, (req: AuthenticatedRequest, res) => {
+  // --- TAS Study Trail Recommendations (Mesh PentaIA + fallback local) ---
+  router.get("/api/ai/tas/recommend", requireAuth, async (req: AuthenticatedRequest, res) => {
     const user = req.user!;
+    const upstreamTrends = await fetchPentaIaTasTrends();
+    if (upstreamTrends && upstreamTrends.length > 0) {
+      res.json({
+        source: "TAS (PentaIA Mesh)",
+        turma_id: user.turma_id,
+        recommendations: upstreamTrends,
+      });
+      return;
+    }
     res.json({
       source: "TAS",
       turma_id: user.turma_id,
@@ -253,15 +295,21 @@ export function createPentaIaRouter(): Router {
     });
   });
 
-  // --- Heimdall Security Check ---
-  const heimdallHandler = (req: import("express").Request, res: import("express").Response) => {
+  // --- Heimdall Security Check (Mesh PentaIA + fallback local) ---
+  const heimdallHandler = async (req: import("express").Request, res: import("express").Response) => {
     const ip = String(req.query.ip || req.ip || "127.0.0.1");
+    const upstream = await fetchPentaIaHeimdallCheck(ip);
+    if (upstream) {
+      res.json({ ...upstream, source: "pentaia-mesh" });
+      return;
+    }
     const isInternal = ip.startsWith("127.0.0.1") || ip.startsWith("::1") || ip.startsWith("192.168.") || ip.startsWith("172.18.");
     res.json({
       status: isInternal ? "INTERNAL" : "PROTECTED",
       shield_level: isInternal ? "MAXIMUM" : "OPTIMAL",
       client_ip: ip,
       threat_detected: false,
+      source: "hemera-local-fallback",
     });
   };
   router.get("/api/ai/heimdall/check", heimdallHandler);
